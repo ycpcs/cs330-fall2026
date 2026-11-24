@@ -1,4 +1,7 @@
-// #include <netdb.h> // for host resolution
+#include <netdb.h>
+#include <arpa/inet.h>
+#include <string.h>
+
 void get_host(const char *hostname, char *ip)
 {
     struct hostent *host;

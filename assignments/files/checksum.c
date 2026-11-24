@@ -1,6 +1,8 @@
 // Computing the Internet Checksum
 // https://datatracker.ietf.org/doc/html/rfc1071
 
+#include <stddef.h>
+
 unsigned short checksum(unsigned short *data, int len)
 {
     unsigned short *w = data;

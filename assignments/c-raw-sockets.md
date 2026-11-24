@@ -1,165 +1,362 @@
 ---
 layout: default
 course_number: CS330
-title: "Programming Assignment: Ping and Traceroute using C raw sockets"
----
-### Background
-- ICMP is used by hosts and routers to communicate network-layer information. The most common use of ICMP is to send error messages and operational information indicating, for example, that a requested service is unavailable or that a host or router could not be reached.
-- ICMP differs from transport protocols such as TCP and UDP in that it is not typically used to exchange user data between systems, with the exception of diagnostic tools like *ping* and *traceroute*.
-- ICMP is often considered part of IP, but architecturally it lies just above IP. ICMP messages are carried inside IP datagrams—meaning they are transmitted as IP payload just like TCP or UDP segments.
-
-### Objective
-- The goal of this assignment is to become familiar with low-level network programming by implementing two widely used network diagnostic utilities: **ping** and **traceroute**.
-- These tools require the use of **raw sockets**, so you must run your program with **root privileges**.
-- All code must be **well-documented**. Points will be deducted for insufficient documentation. Add comments explaining the functionality of each function, variable, and significant block of code.
-
+title: "Programming Assignment: Ping and Traceroute using C Raw Sockets"
 ---
 
-### Ping
-- Your program should send **10 ICMP Echo Request** messages to a target server (specified as an IP address or hostname).
-- For each ping:
-  - Wait for the corresponding ICMP Echo Reply.
-  - Calculate and display the **Round-Trip Time (RTT)** in milliseconds.
+--- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- ---
 
-#### Handling Packet Loss
-- Networks may drop packets, so your program should not wait indefinitely for a reply.
-- Set a **2-second timeout** for each response.
-- If no reply is received in that time, assume the packet was lost and print an appropriate timeout message.
+## CS 330: Ping and Traceroute using C Raw Sockets
 
----
+## Due: Wednesday, December 9, 2026 by 11:59 PM
 
-### Traceroute
-- Extend your ping program to implement **traceroute**.
+## Points: 200
 
-#### How Traceroute Works
-- Traceroute sends packets with increasing **TTL (Time-to-Live)** values starting at 1, incrementing by 1 after each hop.
-- When a packet’s TTL expires at a router:
-  - The router discards the packet.
-  - It sends an **ICMP Time Exceeded** message (type 11, code 0) back to the source.
-  - This message includes the IP address and sometimes the hostname of the router.
+--- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- ---
 
-#### What Your Program Should Do
-- Upon receiving an ICMP message, your program should:
-  - Compute the **RTT** using timestamps.
-  - Extract the router’s **IP address** and (if available) **hostname**.
+## Overview
 
-#### Stopping Criteria
-- Continue increasing the TTL until the destination host responds with:
-  - **ICMP Echo Reply** (type 0, code 0)
-- Once received, the destination has been reached and the traceroute ends.
+In this assignment, you will implement two network diagnostic tools using C and **raw IPv4 sockets**:
+
+- a ping program that sends ICMP Echo Request messages and waits for Echo Replies, and
+- a traceroute program that discovers routers by increasing the IP packet TTL.
+
+There will be no lecture before this assignment. It is meant to be a **work-on-your-own** assignment. Read each step, start with the provided examples, test frequently, and use the references below when you need details.
+
+The assignment may be completed in Linux or WSL. Raw socket programs require elevated privileges. Use `sudo` when running the programs.
 
 ---
 
-### Code Snippets
+## Learning Goals
+
+By the end of this assignment, you should be able to:
+
+- construct and send a basic IPv4 ICMP packet,
+- compute an Internet checksum,
+- receive and interpret ICMP replies,
+- use time stamps to measure round-trip time,
+- control packet TTL to discover routers,
+- resolve hostnames and IP addresses,
+- capture and verify network traffic with Wireshark.
+
+---
+
+## Files and References
+
+Download the following starter files:
+
 - [checksum.c](files/checksum.c)
 - [get_host.c](files/get_host.c)
 - [ping-skeleton.c](files/ping-skeleton.c)
 
----
+You may create additional files as needed. The skeleton is a starting point, not a complete implementation.
 
-### References
-- [RFC 792](http://tools.ietf.org/html/rfc792)
-- Linux manual pages: 
-  - [socket](https://linux.die.net/man/2/socket) 
-  - [ip](https://www.man7.org/linux/man-pages/man7/ip.7.html)
-  - [sendto](https://linux.die.net/man/3/sendto)
-  - [recvfrom](https://linux.die.net/man/3/recvfrom)
-  - [gethostbyname](https://www.man7.org/linux/man-pages/man3/gethostbyname.3.html)
-  - [getnameinfo](https://www.man7.org/linux/man-pages/man3/getnameinfo.3.html)
-  - [setsockopt](https://linux.die.net/man/3/setsockopt)
-- Example of setting TTL:
+Useful references:
+
+- [RFC 792: Internet Control Message Protocol](https://datatracker.ietf.org/doc/html/rfc792)
+- [Linux socket manual](https://linux.die.net/man/2/socket)
+- [Linux IP manual](https://www.man7.org/linux/man-pages/man7/ip.7.html)
+- [sendto manual](https://linux.die.net/man/3/sendto)
+- [recvfrom manual](https://linux.die.net/man/3/recvfrom)
+- [gethostbyname manual](https://www.man7.org/linux/man-pages/man3/gethostbyname.3.html)
+- [getnameinfo manual](https://www.man7.org/linux/man-pages/man3/getnameinfo.3.html)
+- [setsockopt manual](https://linux.die.net/man/3/setsockopt)
+
+Example of setting TTL:
+
 ```c
-setsockopt(sock, IPPROTO_IP, IP_TTL, &ttl, sizeof(int));
+setsockopt(sock, IPPROTO_IP, IP_TTL, &ttl, sizeof(ttl));
 ```
 
---- 
+---
 
-### Discussion Questions
+# Part 1: Build a Ping Program
 
-1. **ICMP and Packet Behavior**
-   - What is the purpose of ICMP in the network stack, and how does it differ from TCP and UDP?
-   - Why must ping and *traceroute* use raw sockets instead of standard socket types?
-   - What fields in the ICMP Echo Request and Echo Reply messages does your program need to set or parse?
-   - Why does *traceroute* rely on TTL expiration to discover intermediate routers?
+## Step 1: Set Up the Source Files
 
-2. **Timing and Measurements**
-   - How did you measure the Round-Trip Time (RTT)? What functions or system calls did you use?
-   - What factors can cause RTT values to fluctuate between pings?
-   - How accurate do you believe your RTT calculations are? What might introduce error?
+1. Create a file named `ping.c`.
+2. Copy or include the needed code from `ping-skeleton.c`, `checksum.c`, and `get_host.c`.
+3. Add `#include` directives for any headers used by your implementation.
+4. Make sure you are compiling for the correct platform. This assignment uses Linux/WSL APIs and data structures.
 
-3. **Packet Loss and Timeouts**
-   - What conditions might cause a *ping* request to time out even on a healthy network?
-   - How did you implement the 2-second timeout (e.g., `select()`, `setsockopt()`, etc.)?
-   - What differences did you observe between packet loss in *ping* and missing responses during *traceroute*?
+A likely compile command is:
 
-4. **Traceroute Behavior**
-   - Did any routers along the path fail to respond with Time Exceeded messages? Why might some hops not respond?
-   - Did you observe any hops where the hostname could not be resolved? What does that indicate about DNS configuration?
-   - What determines the maximum number of hops needed before *traceroute* terminates?
+```bash
+gcc ping.c checksum.c get_host.c -o ping
+```
 
-5. **Implementation Details**
-   - What challenges did you face when constructing raw ICMP packets?
-   - How did you verify that your checksum implementation was correct?
-   - Did you encounter permission issues when using raw sockets? How did you address them?
+If your implementation places helper functions in other files, add those files to the compile command.
 
-6. **Testing and Wireshark Analysis**
-   - How did Wireshark help you verify your program’s correctness?
-   - Did the packets captured by Wireshark match your expected ICMP packet structure?
-   - What differences did you notice between how Linux and other operating systems generate ICMP packets (if applicable)?
+Before compiling, create `ping.c` from the provided [ping-skeleton.c](files/ping-skeleton.c), for example:
 
-7. **Reflection and Extensions**
-   - If the *ping* utility were extended to IPv6, how would the implementation change?
-   - How could *traceroute* be redesigned using UDP or TCP instead of ICMP?
-   - What additional features could improve your diagnostic tools?
+```bash
+cp ping-skeleton.c ping.c
+gcc ping.c checksum.c get_host.c -o ping
+```
 
---- 
+If `ping-skeleton.c` is in the `files/` directory, use:
 
-### Extra Credit
-- In addition to displaying the Round-Trip Time (RTT) for each individual ping, your program should also compute and display the following statistics at the end of the test:
-  - **Minimum RTT:** The shortest round-trip time recorded.
-  - **Maximum RTT:** The longest round-trip time recorded.
-  - **Average RTT:** The average round-trip time for all successful ping replies.
-- **Packet Loss Calculation:**
-  - Your program should calculate and display the packet loss rate as a percentage, based on the number of successful replies compared to the total number of packets sent.
-- **Ping Rate:**
-  - The standard `ping` utility sends one request per second. Modify your program to follow this behavior by introducing a **1-second delay** between each ping request.
-  - **Important:** Do *not* send the next ping immediately after receiving a reply; always wait a full second between transmissions.
+```bash
+cp files/ping-skeleton.c ping.c
+gcc ping.c files/checksum.c files/get_host.c -o ping
+```
+
+## Step 2: Read the Command-Line Arguments
+
+Your program should accept a destination and the number of packets to send.
+
+Example:
+
+```bash
+sudo ./ping example.com 10
+```
+
+Validate the arguments before using them:
+
+- require a hostname or IPv4 address,
+- require a positive number of ping packets,
+- print a usage message if the arguments are invalid.
+
+If the first argument is a hostname, resolve it to an IPv4 address. The provided `get_host.c` is a simple example of hostname resolution.
+
+## Step 3: Create a Raw ICMP Socket
+
+Create a raw socket with:
+
+```c
+socket(AF_INET, SOCK_RAW, IPPROTO_ICMP)
+```
+
+Check the return value. If it is negative, print the error with `perror()` and return with a failure status. Raw sockets may require `sudo`.
+
+## Step 4: Construct an ICMP Echo Request
+
+Create a byte buffer for the ICMP packet. Set the ICMP header fields as follows:
+
+- `type`: `ICMP_ECHO`
+- `code`: `0`
+- `checksum`: `0` while calculating the checksum
+- `id`: a value that identifies this ping program
+- `sequence`: a unique sequence number for each packet
+
+You may put a timestamp or payload in the data portion of the packet. Fill the data carefully, then calculate the checksum over the complete ICMP Echo Request.
+
+Use the provided `checksum()` function as is.
+
+After constructing the packet, set the checksum:
+
+```c
+hdr->checksum = checksum((unsigned short *)packet, packet_size);
+```
+
+## Step 5: Send and Receive a Packet
+
+1. Create a `sockaddr_in` destination address.
+2. Use `inet_pton()` or the address returned by hostname resolution.
+3. Record the send time immediately before or after `sendto()`.
+4. Use `sendto()` to send the ICMP Echo Request.
+5. Use `recvfrom()` to receive a reply.
+
+An IPv4 raw ICMP receive buffer will often contain the IPv4 header followed by the ICMP message. Parse past the IP header before interpreting the ICMP header.
+
+For each reply, verify that it contains the Echo Reply you expected:
+
+- ICMP type `ICMP_ECHOREPLY`,
+- ICMP code `0`,
+- the echo ID matching this program,
+- the echo sequence matching the packet sent.
+
+Ignore unrelated ICMP packets rather than treating every received packet as a reply.
+
+## Step 6: Measure RTT
+
+Record the send time and receive time with `gettimeofday()` or `clock_gettime()`.
+
+Calculate:
+
+```text
+RTT = receive_time - send_time
+```
+
+Convert the difference to milliseconds and print it. Use a consistent time unit for the send and receive values.
+
+## Step 7: Add a Timeout
+
+Do not wait forever for a reply. Give each ping probe a two-second receive timeout.
+
+You may use `setsockopt(SO_RCVTIMEO, ...)` or `select()`. If no matching reply arrives before the deadline, print a timeout message and continue to the next packet.
+
+Network replies can arrive late or from an earlier packet. Check the ID and sequence values before calculating the RTT.
+
+## Step 8: Send 10 Pings
+
+Send 10 Echo Requests unless a command-line argument specifies a different count.
+
+For each ping:
+
+1. increment the sequence number,
+2. construct and checksum the packet,
+3. send the packet,
+4. wait up to two seconds for the matching Echo Reply,
+5. print the RTT or timeout,
+6. wait for the ping interval before sending the next packet.
+
+Test against a reliable public host. Host firewall policies may block ICMP responses.
 
 ---
 
-### Testing
-- Use **Wireshark** to capture and analyze packets sent and received by your program.
-- Verify that:
-  - ICMP Echo Requests and Echo Replies are formed correctly.
-  - TTL values increment properly for the traceroute.
-  - Routers respond with **ICMP Time Exceeded** messages as expected.
-  - Timing and RTT values match what you observe in packet captures.
+# Part 2: Build a Traceroute Program
+
+## Step 1: Create the Traceroute Source File
+
+Create `traceroute.c` and use the same hostname resolution, raw socket, checksum, and time-measuring techniques you used for ping.
+
+A likely compile command is:
+
+```bash
+gcc traceroute.c checksum.c get_host.c -o traceroute
+```
+
+Run it with:
+
+```bash
+sudo ./traceroute example.com
+```
+
+## Step 2: Set the TTL
+
+Create a raw ICMP socket and set `IP_TTL` for each probe:
+
+```c
+int ttl = 1;
+setsockopt(sock, IPPROTO_IP, IP_TTL, &ttl, sizeof(ttl));
+```
+
+Start at TTL `1` and increase the TTL by `1` after each probe.
+
+## Step 3: Send an Echo Probe
+
+For each TTL, send an ICMP Echo Request to the destination. A router with that TTL will expire the packet and send back an ICMP **Time Exceeded** message.
+
+When you receive a packet:
+
+- parse past the outer IPv4 header,
+- verify the ICMP message type,
+- use the source address in `recvfrom()` as the responding router's IP address,
+- compute RTT from the send and receive timestamps.
+
+A response of type `11` with code `0` means Time Exceeded. An Echo Reply of type `0` means the destination has been reached.
+
+## Step 4: Display the Hop
+
+Print one line for each TTL in a format similar to:
+
+```text
+TTL 1: 192.168.1.1 3.20 ms
+TTL 2: 10.0.0.1 8.75 ms
+TTL 3: destination.example.com (203.0.113.10) 12.40 ms
+```
+
+Use `getnameinfo()` or a reverse-DNS lookup to print a hostname when it is available. If reverse DNS fails, print the IP address and continue.
+
+## Step 5: Stop at the Destination
+
+Stop tracing when you receive an ICMP Echo Reply from the destination. You may also set a reasonable maximum TTL, such as `30`, so a traceroute does not run forever.
+
+If a TTL probe receives no response, print `*` or `timeout` for that hop and continue to the next TTL.
 
 ---
 
-### Grading and Submission
+# Part 3: Test with Wireshark
 
-Post your answers in [Marmoset](https://cs.ycp.edu/marmoset) by the scheduled due date in the syllabus.
+Complete a capture while running your ping and traceroute programs.
 
-#### 1. Code Submission
-- Submit the complete source code for your ping and traceroute implementations.
-- All required files should be included (e.g., `ping.c`, `traceroute.c`, helper modules, headers, etc.).
-- Code must compile and run without modification.
+1. Start Wireshark and capture on the active network interface.
+2. Run your ping program.
+3. Stop pinging, then run your traceroute program.
+4. Stop the capture after traceroute finishes.
+5. Use filters such as `icmp` and `ip.addr == <destination-ip>` to find the packets.
 
-#### 2. Wireshark Packet Capture
-- Submit a Wireshark packet capture showing your program sending and receiving ICMP Echo Requests, Echo Replies, and (for traceroute) ICMP Time Exceeded messages.
-- Ensure your capture clearly includes:
-  - ICMP Echo Request and Echo Reply packets for ping.
-  - TTL-limited probes and the corresponding Time Exceeded responses for traceroute.
-- Save the capture in **`.pcapng`** format.
+Verify that:
 
-#### 3. Questions / Observations
-- Provide answers to any discussion questions as well as a brief write-up containing:
-  - Observations you made during development and testing.
-  - Any issues or bugs you encountered and how you resolved them.
-  - Any assumptions or constraints applied during your implementation (e.g., testing only on `localhost`, running as root, OS-specific behavior, etc.).
-- Include screenshots where relevant, ensuring they are **clear, readable, and show packet details**.
+- ping sends Echo Requests and receives Echo Replies,
+- each ICMP Echo packet has a matching ID and sequence,
+- traceroute sends probes with TTL values `1`, `2`, `3`, and so on,
+- routers return ICMP Time Exceeded messages,
+- the destination returns an Echo Reply,
+- the RTTs reported by your program are consistent with packet timestamps.
 
+Save the capture in `.pcapng` format.
 
-> **Note:** Double-check that any screenshots clearly show packet details and are legible.
+---
 
+# Discussion Questions
+
+Answer the following questions in a short report:
+
+1. What is the purpose of ICMP, and how does it differ from TCP and UDP?
+2. Why do ping and traceroute require raw sockets?
+3. Which ICMP fields did you set or parse? How did you verify the checksum?
+4. How did you measure RTT, implement the two-second timeout, and match replies to requests?
+5. Why does traceroute rely on TTL expiration, and how did you determine the destination was reached?
+6. Did every router respond? What might explain missing router responses or unavailable hostnames?
+7. How did Wireshark help you confirm that the packet structure, IDs, sequences, and TTL values were correct?
+8. Did a later router or destination appear to respond faster than an earlier hop? What could cause RTT values to be inconsistent along a route?
+
+---
+
+# Extra Credit
+
+Optional extensions include:
+
+- print minimum, maximum, and average successful ping RTT,
+- calculate and print packet loss percentage,
+- wait one second between ping transmissions,
+- show reverse-DNS hostnames for ping replies,
+- support a configurable maximum traceroute TTL,
+- send multiple traceroute probes per hop,
+- continue or retry cleanly when a hop does not respond.
+
+Do not add extra features until the required ping and traceroute programs work.
+
+---
+
+# Grading and Submission
+
+Submit to [Marmoset](https://cs.ycp.edu/marmoset) by **Wednesday, December 9, 2026 at 11:59 PM**.
+
+## 1. Code Submission
+
+Submit all source code needed to compile and run both programs. Include:
+
+- `ping.c`,
+- `traceroute.c`,
+- any helper source and header files,
+- the checksum and hostname-resolution code you used.
+
+Your code must compile without modification. Give the exact compile command used in your report.
+
+## 2. Wireshark Capture
+
+Submit a `.pcapng` packet capture containing:
+
+- ICMP Echo Requests,
+- matching ICMP Echo Replies,
+- traceroute probes with increasing TTL values,
+- corresponding ICMP Time Exceeded or destination Echo Reply messages.
+
+Include clear screenshots or a short list of packet numbers showing these packet types.
+
+## 3. Report
+
+Submit answers to the discussion questions and a brief write-up containing:
+
+- your implementation approach,
+- compile and run commands,
+- sample ping and traceroute output,
+- observations during testing,
+- errors or permission problems and how you solved them,
+- assumptions and platform-specific behavior,
+- a list of the files submitted.
+
+Make sure screenshots are readable and show relevant packet details.
