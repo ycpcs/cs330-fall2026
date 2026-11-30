@@ -46,8 +46,8 @@ This page provides a tentative schedule for the course. Topics, readings, and as
 | 13   | 19-Nov | Link Layer: [Ethernet and VLAN](slides/chapter_6.pdf)                                                               | CN: 6.4 - 6.5 |                                                                |
 | 14   | 24-Nov | Link Layer: [Switched LANs and Data Centers](slides/chapter_6.pdf)                                                  | CN: 6.6 - 6.8 | [Ping and traceroute](../assignments/c-raw-sockets.html)       |
 | 14   | 26-Nov | **NO CLASS** - Thanksgiving Break                                                                                   |               |                                                                |
-| 15   | 01-Dec |                                                                                                                     |               |                                                                |
-| 15   | 03-Dec |                                                                                                                     |               |                                                                |
+| 15   | 01-Dec | Security in Computer Networks: [Cryptography, Encryption](slides/chapter_8.pdf)                                     | CN: 8.1 - 8.3 |                                                                |
+| 15   | 03-Dec | Security in Computer Networks: Authentication, [Digital Signatures](slides/chapter_8.pdf)                           | CN: 8.3 - 8.6 |                                                                |
 | 16   | 08-Dec | NO CLASSES - Reading Day                                                                                            |               |                                                                |
 | 16   | 10-Dec | **FINAL EXAM**                                                                                                      | CN: 1.1 - x.x | **6:00 PM - 8:00 PM**                                          |
 
