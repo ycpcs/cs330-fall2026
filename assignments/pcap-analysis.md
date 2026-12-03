@@ -18,7 +18,7 @@ In this exercise, you will inspect six operational technology packet captures wi
 
 Download [PCAPs.zip](files/PCAPs.zip), extract the archive, and open each capture in Wireshark. For each packet capture, find the packets that contain the information requested below.
 
-## PCAP_1
+## PCAP 1
 
 1. What IP addresses are involved in the conversation?
 2. Which IP address is requesting information?
@@ -28,7 +28,7 @@ Download [PCAPs.zip](files/PCAPs.zip), extract the archive, and open each captur
 6. What data is returned in the response?
 7. Approximately how frequently is the requested data polled?
 
-## PCAP_2
+## PCAP 2
 
 8. What IP addresses are involved in the conversation?
 9. What protocol is used for this conversation?
@@ -36,7 +36,7 @@ Download [PCAPs.zip](files/PCAPs.zip), extract the archive, and open each captur
 11. What is the device model name?
 12. What is the firmware revision?
 
-## PCAP_3
+## PCAP 3
 
 13. What IP addresses are involved in the conversation?
 14. What protocol is used for this conversation?
@@ -44,7 +44,7 @@ Download [PCAPs.zip](files/PCAPs.zip), extract the archive, and open each captur
 16. What function code initiates a cold restart?
 17. What function code initiates a warm restart?
 
-## PCAP_4
+## PCAP 4
 
 18. Which IP address sends the EtherNet/IP ListIdentity request?
 19. Which IP address sends the EtherNet/IP ListIdentity response?
@@ -52,7 +52,7 @@ Download [PCAPs.zip](files/PCAPs.zip), extract the archive, and open each captur
 21. What Product Name appears in the ListIdentity response?
 22. What Revision appears in the ListIdentity response?
 
-## PCAP_5
+## PCAP 5
 
 23. Which IP address requests a time update?
 24. What DNS name is used for the time server?
@@ -60,7 +60,7 @@ Download [PCAPs.zip](files/PCAPs.zip), extract the archive, and open each captur
 26. What Transmit Timestamp does the requester send with the NTP request?
 27. What Root Delay appears in the NTP response from the server?
 
-## PCAP_6
+## PCAP 6
 
 28. What IP addresses are involved in this conversation?
 29. What protocol is used for this conversation?
