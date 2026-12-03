@@ -29,6 +29,7 @@ This page lists the homework assignments, labs, and programming assignments for 
 > [IP](wireshark-ip.html) | n/a | 100 | Nov 05, 2026 |
 > [Analyzing Ethernet and ARP](wireshark-ethernet-arp.html) | n/a | 75 | Dec 01, 2026 |
 > [Ping and Traceroute using C Raw Sockets](c-raw-sockets.html) * | n/a | 200 | Dec 09, 2026 |
+> [Operational Technology PCAP Analysis](pcap-analysis.html) (Optional) | 150 | n/a | Dec 10, 2026 |
 > 
 <sup>*</sup> Programming Assignment
 

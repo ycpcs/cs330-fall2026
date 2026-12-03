@@ -25,6 +25,7 @@ This is your central hub for all course-related information, including announcem
 ## News
 > **The exam dates are fixed and will not change. Please plan accordingly.**
 
+* **Dec 10** - [Operational Technology PCAP Analysis](assignments/pcap-analysis.html) (Optional) Due
 * **Dec 10** - Final Exam 6:00PM - 8:00PM
 * **Dec 09** - [Ping and Traceroute using C Raw Sockets](assignments/c-raw-sockets.html) Due
 * **Dec 01** - [Analyzing Ethernet and ARP](assignments/wireshark-ethernet-arp.html) Due
